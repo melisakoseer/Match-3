@@ -24,6 +24,7 @@ public class Board : MonoBehaviour
                 Vector3 position = new Vector3(x - offsetX, y- offsetY, 0);// taşın konumu
                 Tile tile = Instantiate(tilePrefab, position, Quaternion.identity, transform);//Quaternion.identity hic donus yok taslar duz duracak. transform tasin ebeveyni olacak obje yani board
                 //awake tam bu  instantiate adinda calisir.
+                //prefebi kopyala ve ekranda bu konuma koy
 
                 int type;
                 do
@@ -66,9 +67,15 @@ public class Board : MonoBehaviour
         }
         else if (selectedTile == tile)
         {
-
             tile.SetSelected(false);
             selectedTile = null;
+        }
+        else if(IsAdjacent(selectedTile,tile))//taslar komsu mu komsuysa yerlerini degistir ve tasi kucult
+        {
+            SwapTiles(selectedTile, tile);
+            selectedTile.SetSelected(false);
+            selectedTile = null;
+
         }
         else
         {
@@ -76,5 +83,35 @@ public class Board : MonoBehaviour
             selectedTile = tile;
             tile.SetSelected(true);
         }
+    }
+
+    private bool IsAdjacent(Tile a, Tile b)
+    {
+        int dx = Mathf.Abs(a.x - b.x);     // iki taşın x farkının mutlak değeri
+        int dy = Mathf.Abs(a.y - b.y);     // iki taşın y farkının mutlak değeri
+        return dy+dx==1;       // komşuysa true, değilse false,x farkı ile y farkının toplamı 1 olacak
+    }
+
+
+    private void SwapTiles(Tile a, Tile b)
+    {
+        // 1) Tabloda a'nın yerine b, b'nin yerine a
+        grid[a.x, a.y] = b;
+        grid[b.x, b.y] = a;
+
+        //konumları takas et
+        Vector3 tempPos = a.transform.position;
+        a.transform.position = b.transform.position;
+        b.transform.position = tempPos;
+
+        // 3) Kimlikte x ve y'yi takas et (temp kalıbıyla kendin yaz)
+        int tempX = a.x; 
+        a.x = b.x; 
+        b.x = tempX;
+
+        int tempY = a.y;
+        a.y = b.y;
+        b.y = tempY;
+
     }
 }
