@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using System.Collections.Generic;
 
 public class Board : MonoBehaviour
 {
@@ -73,6 +74,17 @@ public class Board : MonoBehaviour
         else if(IsAdjacent(selectedTile,tile))//taslar komsu mu komsuysa yerlerini degistir ve tasi kucult
         {
             SwapTiles(selectedTile, tile);
+            HashSet<Tile> matches = FindMatches(); // eşleşmeleri bul
+
+            if (matches.Count == 0) // hiç eşleşme yoksa
+            {
+                SwapTiles(selectedTile, tile); // geri yer değiştir
+            }
+            else
+            {
+                Debug.Log("Eşleşen taş sayısı: " + matches.Count);
+            }
+
             selectedTile.SetSelected(false);
             selectedTile = null;
 
@@ -113,5 +125,48 @@ public class Board : MonoBehaviour
         a.y = b.y;
         b.y = tempY;
 
+    }
+
+    private HashSet<Tile> FindMatches()
+    {
+        HashSet<Tile> matches = new HashSet<Tile>();
+
+        // Yatay: her satırda soldan sağa
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width - 2; x++)
+            {
+                Tile t1 = grid[x, y];
+                Tile t2 = grid[x + 1, y];
+                Tile t3 = grid[x + 2, y];
+
+                if (t1.type == t2.type && t1.type == t3.type)      // üçü aynı tür mü?
+                {
+                    matches.Add(t1);
+                    matches.Add(t2);
+                    matches.Add(t3);
+                }
+            }
+        }
+
+        // Dikey: her sütunda aşağıdan yukarı
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height - 2; y++)
+            {
+                Tile t1 = grid[x, y];
+                Tile t2 = grid[x, y + 1];
+                Tile t3 = grid[x, y + 2];
+
+                if (t1.type == t2.type && t1.type == t3.type)      // üçü aynı tür mü?
+                {
+                    matches.Add(t1);
+                    matches.Add(t2);
+                    matches.Add(t3);
+                }
+            }
+        }
+
+        return matches;
     }
 }
