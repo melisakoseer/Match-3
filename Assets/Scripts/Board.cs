@@ -83,6 +83,7 @@ public class Board : MonoBehaviour
             else
             {
                 Debug.Log("Eşleşen taş sayısı: " + matches.Count);
+                ClearMatches(matches);
             }
 
             selectedTile.SetSelected(false);
@@ -168,5 +169,13 @@ public class Board : MonoBehaviour
         }
 
         return matches;
+    }
+    private void ClearMatches(HashSet<Tile> matches)
+    {
+        foreach (Tile tile in matches)
+        {
+            grid[tile.x,tile.y]= null;// tablodan sil
+            Destroy(tile.gameObject);// ekrandan yok et
+        }
     }
 }
