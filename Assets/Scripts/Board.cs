@@ -52,10 +52,11 @@ public class Board : MonoBehaviour
         if (y >= 2 && grid[x, y - 2].type == type && grid[x, y - 1].type == type)
         {
             return true;
+            // 2) dikey kontrol: altta en az iki taş var mı?
+            //    varsa, ikisinin de türü 'type' ile aynı mı?  true
         }
         return false;
-        // 2) dikey kontrol: altta en az iki taş var mı?
-        //    varsa, ikisinin de türü 'type' ile aynı mı?  true
+        
 
     }
 
@@ -84,6 +85,7 @@ public class Board : MonoBehaviour
             {
                 Debug.Log("Eşleşen taş sayısı: " + matches.Count);
                 ClearMatches(matches);
+                CollapseColumns();
             }
 
             selectedTile.SetSelected(false);
@@ -109,7 +111,7 @@ public class Board : MonoBehaviour
     private void SwapTiles(Tile a, Tile b)
     {
         // 1) Tabloda a'nın yerine b, b'nin yerine a
-        grid[a.x, a.y] = b;
+        grid[a.x, a.y] = b; // a nin masasinin yanina b yi yaz
         grid[b.x, b.y] = a;
 
         //konumları takas et
@@ -176,6 +178,33 @@ public class Board : MonoBehaviour
         {
             grid[tile.x,tile.y]= null;// tablodan sil
             Destroy(tile.gameObject);// ekrandan yok et
+        }
+    }
+
+    private void CollapseColumns()
+    {
+        for(int x = 0; x < width; x++)
+        {
+            int counter = 0;
+            for (int y = 0; y < height; y++)
+            {
+
+                if (grid[x, y] == null)
+                {
+                    counter++;
+                   
+                } else if(counter > 0)
+                {
+                    Tile tile = grid[x, y];
+                    int newY = y - counter;
+
+                    grid[x, newY] = tile;      // 1) yeni yerine taşı yaz
+                    grid[x, y] = null;      // 2) eski yerini boşalt
+                    tile.y = newY;             // 3) taşın kendi y'sini güncelle
+                    tile.transform.position += Vector3.down * counter;   // 4) ekranda aşağı indir
+                   
+                }
+            }
         }
     }
 }
