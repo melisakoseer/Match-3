@@ -1,5 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class Board : MonoBehaviour
 {
@@ -13,6 +14,9 @@ public class Board : MonoBehaviour
     float offsetX; 
     float offsetY;
     public int pointsPerTile = 10;
+    public float swapDuration = 0.2f;
+    private bool isBusy;
+
 
     public GameManager gameManager;
     void Start()
@@ -57,10 +61,9 @@ public class Board : MonoBehaviour
         
 
     }
-
     public void SelectTile(Tile tile)
     {
-        if (!gameManager.isGameActive)
+        if (!gameManager.isGameActive || isBusy)
         {
             return;
         }
@@ -76,34 +79,9 @@ public class Board : MonoBehaviour
         }
         else if(IsAdjacent(selectedTile,tile))//taslar komsu mu komsuysa yerlerini degistir ve tasi kucult
         {
-            SwapTiles(selectedTile, tile);
-            HashSet<Tile> matches = FindMatches(); // eşleşmeleri bul
-
-            if (matches.Count == 0) // hiç eşleşme yoksa
-            {
-                SwapTiles(selectedTile, tile); // geri yer değiştir
-            }
-            else
-            {
-                int combo = 1;//Puan = patlayan taş sayısı × taş başına puan × kombo.
-                while (matches.Count > 0) //matches'te hâlâ taş var mı?
-                {
-                    gameManager.AddScore(matches.Count * pointsPerTile*combo);
-                    combo++;
-                    Debug.Log("Eşleşen taş sayısı: " + matches.Count);
-                    ClearMatches(matches);
-                    CollapseColumns();
-                    RefillBoard();
-                    matches = FindMatches();//matches'i yeniden hesapla
-                }
-                gameManager.UseMove();//HAMLE VE OYUN SONU (zincirleme bittikten sonra)
-                if (!gameManager.HasMovesLeft())
-                {
-                    gameManager.GameOver();
-                }
-            }
 
             selectedTile.SetSelected(false);
+            StartCoroutine(SwapRoutine(selectedTile, tile));
             selectedTile = null;
 
         }
@@ -125,16 +103,12 @@ public class Board : MonoBehaviour
 
     private void SwapTiles(Tile a, Tile b)
     {
-        // 1) Tabloda a'nın yerine b, b'nin yerine a
+        // Tabloda a'nın yerine b, b'nin yerine a
         grid[a.x, a.y] = b; // a nin masasinin yanina b yi yaz
         grid[b.x, b.y] = a;
 
-        //konumları takas et
-        Vector3 tempPos = a.transform.position;
-        a.transform.position = b.transform.position;
-        b.transform.position = tempPos;
 
-        // 3) Kimlikte x ve y'yi takas et (temp kalıbıyla kendin yaz)
+        // Kimlikte x ve y'yi takas et (temp kalıbıyla kendin yaz)
         int tempX = a.x; 
         a.x = b.x; 
         b.x = tempX;
@@ -241,11 +215,78 @@ public class Board : MonoBehaviour
     }
     private void CreateTile(int x, int y, int type)
     {
-        Vector3 position = new Vector3(x - offsetX, y - offsetY, 0);// taşın konumu
+        Vector3 position = GetWorldPosition(x,y);// taşın konumu,ızgaradaki (x, y) kutusu dünyada nerede?
         Tile tile = Instantiate(tilePrefab, position, Quaternion.identity, transform);//Quaternion.identity hic donus yok taslar duz duracak. transform tasin ebeveyni olacak obje yani board
                                                                                       //awake tam bu  instantiate adinda calisir.
                                                                                       //prefebi kopyala ve ekranda bu konuma koy
         tile.Setup(x, y, type, tileColors[type], this);// taşı hazırla x,y,tur,tur rengi
         grid[x, y] = tile;// tabloya kaydet
+    }
+    private Vector3 GetWorldPosition(int x, int y)
+    {
+        return new Vector3(x - offsetX, y - offsetY, 0);// taşın konumu,ızgaradaki (x, y) kutusu dünyada nerede?
+                                                        // animasyonda da aynı soruyu soracağız,taşın yeni x, y'si dünyada nereye denk geliyor?
+    }
+
+    private IEnumerator MoveTile(Tile tile, Vector3 target, float duration)
+    {
+        Vector3 start = tile.transform.position;// taşın şu anki konumu
+        float elapsed = 0f;//gecen sure
+
+        while (elapsed < duration)//gecensure < toplamsure
+        {
+            float t = elapsed / duration;
+            tile.transform.position = Vector3.Lerp(start, target, t);//baslangic,hedef,başlangıçtan hedefe doğru yolun ne kadarı?(yolun yuzde kacindayim)
+            elapsed += Time.deltaTime; // her karede x saniye ekle
+            yield return null;           // bu kareyi burada bitir, ekran çizilsin, bir sonraki karede kaldığın yerden devam et
+        }
+
+        tile.transform.position = target;   // döngü nerede bıraktıysa bıraksın, taşı tam hedefe koy
+    }
+
+  
+    private IEnumerator SwapRoutine(Tile a, Tile b)
+    {
+        isBusy = true;
+
+        // 1) Mantıkta yer değiştir (tablo + kimlik)
+        SwapTiles(a, b);
+
+        // 2) Ekranda kaydır: her taş, YENİ x, y'sinin dünyadaki yerine gitsin
+        StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration)); //MoveTilei başlat, beklemeden alt satıra geç
+        yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));//MoveTilei baslat bitene kadar bekle, sonra alt satıra geç
+
+        // 3) Eşleşmeye bak
+        HashSet<Tile> matches = FindMatches();
+
+        if (matches.Count == 0)
+        {
+            // Geçersiz: mantıkta geri al, ekranda geri kaydır
+            SwapTiles(a, b);
+            StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration));
+            yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));
+        }
+        else
+        {
+
+            int combo = 1;//Puan = patlayan taş sayısı × taş başına puan × kombo.
+            while (matches.Count > 0) //matches'te hala taş var mı?
+            {
+                gameManager.AddScore(matches.Count * pointsPerTile * combo);
+                combo++;
+                Debug.Log("Eşleşen taş sayısı: " + matches.Count);
+                ClearMatches(matches);
+                CollapseColumns();
+                RefillBoard();
+                matches = FindMatches();//matches'i yeniden hesapla
+            }
+            gameManager.UseMove();//HAMLE VE OYUN SONU (zincirleme bittikten sonra)
+            if (!gameManager.HasMovesLeft())
+            {
+                gameManager.GameOver();
+            }
+        }
+
+        isBusy = false;
     }
 }
