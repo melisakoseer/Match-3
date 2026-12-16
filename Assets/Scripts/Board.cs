@@ -12,6 +12,9 @@ public class Board : MonoBehaviour
     private Tile selectedTile; // şu an seçili olan taş (yoksa null)
     float offsetX; 
     float offsetY;
+    public int pointsPerTile = 10;
+
+    public GameManager gameManager;
     void Start()
     {
         grid = new Tile[width, height];// width x height boyutunda boş tablo
@@ -57,6 +60,10 @@ public class Board : MonoBehaviour
 
     public void SelectTile(Tile tile)
     {
+        if (!gameManager.isGameActive)
+        {
+            return;
+        }
         if (selectedTile == null)
         {
             selectedTile = tile;
@@ -78,15 +85,22 @@ public class Board : MonoBehaviour
             }
             else
             {
+                int combo = 1;//Puan = patlayan taş sayısı × taş başına puan × kombo.
                 while (matches.Count > 0) //matches'te hâlâ taş var mı?
                 {
+                    gameManager.AddScore(matches.Count * pointsPerTile*combo);
+                    combo++;
                     Debug.Log("Eşleşen taş sayısı: " + matches.Count);
                     ClearMatches(matches);
                     CollapseColumns();
                     RefillBoard();
                     matches = FindMatches();//matches'i yeniden hesapla
                 }
-                
+                gameManager.UseMove();//HAMLE VE OYUN SONU (zincirleme bittikten sonra)
+                if (!gameManager.HasMovesLeft())
+                {
+                    gameManager.GameOver();
+                }
             }
 
             selectedTile.SetSelected(false);
@@ -182,11 +196,11 @@ public class Board : MonoBehaviour
         }
     }
 
-    private void CollapseColumns()
+    private void CollapseColumns() //Her taş, altındaki boşluk sayısı kadar düşer.
     {
-        for(int x = 0; x < width; x++)
+        for(int x = 0; x < width; x++) //aşağıdan yukarı çık, boşlukları say
         {
-            int counter = 0;
+            int counter = 0; 
             for (int y = 0; y < height; y++)
             {
 
@@ -199,9 +213,9 @@ public class Board : MonoBehaviour
                     Tile tile = grid[x, y];
                     int newY = y - counter;
 
-                    grid[x, newY] = tile;      // 1) yeni yerine taşı yaz
-                    grid[x, y] = null;      // 2) eski yerini boşalt
-                    tile.y = newY;             // 3) taşın kendi y'sini güncelle
+                    grid[x, newY] = tile;// 1) yeni yerine taşı yaz
+                    grid[x, y] = null;// 2) eski yerini boşalt
+                    tile.y = newY;// 3) taşın kendi y'sini güncelle
                     tile.transform.position += Vector3.down * counter;   // 4) ekranda aşağı indir
                    
                 }
