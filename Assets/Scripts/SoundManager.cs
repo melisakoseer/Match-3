@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class SoundManager : MonoBehaviour
 {
@@ -20,6 +20,7 @@ public class SoundManager : MonoBehaviour
     }
     public void PlayInvalid()
     {
+        audioSource.pitch = 1f;
         audioSource.PlayOneShot(invalidSound);
     }
     public void PlayPop()
@@ -28,6 +29,12 @@ public class SoundManager : MonoBehaviour
     }
     public void PlayGameOver()
     {
+        audioSource.pitch = 1f;
         audioSource.PlayOneShot(gameOverSound);
+    }
+    public void PlayPop(int combo)
+    {
+        audioSource.pitch = Mathf.Min(1f + (combo - 1) * 0.1f, 1.5f);   // en fazla 1.5 // combo 1 - 1.0, combo 2 - 1.1, ...
+        audioSource.PlayOneShot(popSound);
     }
 }

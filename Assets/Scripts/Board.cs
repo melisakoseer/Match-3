@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using Unity.Burst.Intrinsics;
 using UnityEngine;
 
 public class Board : MonoBehaviour
@@ -283,8 +284,8 @@ public class Board : MonoBehaviour
             while (matches.Count > 0) //matches'te hala taş var mı?
             {
                 gameManager.AddScore(matches.Count * pointsPerTile * combo);
+                yield return StartCoroutine(AnimateClear(matches, combo));
                 combo++;
-                yield return StartCoroutine(AnimateClear(matches));
                 ClearMatches(matches);
                 CollapseColumns();
                 RefillBoard();
@@ -350,11 +351,11 @@ public class Board : MonoBehaviour
             
     }
 
-   
 
-    private IEnumerator AnimateClear(HashSet<Tile> matches)
+
+    private IEnumerator AnimateClear(HashSet<Tile> matches, int combo)
     {
-        soundManager.PlayPop();
+        soundManager.PlayPop(combo);
         foreach (Tile tile in matches)
         {
             Instantiate(popEffects[tile.type], tile.transform.position, Quaternion.identity);// bu şekerin rengindeki patlamayı, şekerin olduğu yerde oluştur.
@@ -469,6 +470,9 @@ public class Board : MonoBehaviour
     }
     private IEnumerator ShuffleRoutine()
     {
+        gameManager.ShowNoMoves(true);
+        yield return new WaitForSeconds(1f);
+
         // 1) Hepsi küçülsün
         for (int x = 0; x < width; x++)
         {
@@ -478,6 +482,8 @@ public class Board : MonoBehaviour
             }
         }
         yield return new WaitForSeconds(clearDuration);
+
+        gameManager.ShowNoMoves(false);
 
         // 2) ve 3)
         ClearBoard();

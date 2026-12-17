@@ -12,6 +12,7 @@ public class GameManager : MonoBehaviour
     public TextMeshProUGUI movesText;
     public GameObject gameOverPanel;
     public SoundManager soundManager;
+    public GameObject noMovesText;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     void Start()
@@ -55,5 +56,10 @@ public class GameManager : MonoBehaviour
     public void RestartGame()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+   
+    public void ShowNoMoves(bool show)
+    {
+        noMovesText.SetActive(show);
     }
 }
