@@ -21,6 +21,10 @@ public class Board : MonoBehaviour
     public float fallDuration = 0.25f;
     public float clearDuration = 0.15f;
 
+    public SpriteRenderer cellPrefab;
+    public Sprite cellDark;
+    public Sprite cellLight;
+    public Transform cellParent;
 
     public GameManager gameManager;
     void Start()
@@ -44,7 +48,7 @@ public class Board : MonoBehaviour
                 CreateTile(x, y, type);
             }
         }
-
+        CreateCells();
     }
 
     private bool CreatesMatch(int x, int y, int type)
@@ -356,5 +360,23 @@ public class Board : MonoBehaviour
 
         yield return new WaitForSeconds(clearDuration);
     }
+    private void CreateCells()
+    {
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                SpriteRenderer cell = Instantiate(cellPrefab, GetWorldPosition(x,y), Quaternion.identity, cellParent);
 
+                if ((x + y) % 2 == 0)//koyu
+                {
+                    cell.sprite = cellDark;
+                }
+                else
+                {
+                    cell.sprite = cellLight;
+                }
+            }
+        }
+    }
 }
