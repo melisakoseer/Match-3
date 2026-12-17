@@ -16,6 +16,7 @@ public class Board : MonoBehaviour
     public int pointsPerTile = 10;
     public float swapDuration = 0.2f;
     private bool isBusy;
+    public float fallDuration = 0.25f;
 
 
     public GameManager gameManager;
@@ -190,7 +191,6 @@ public class Board : MonoBehaviour
                     grid[x, newY] = tile;// 1) yeni yerine taşı yaz
                     grid[x, y] = null;// 2) eski yerini boşalt
                     tile.y = newY;// 3) taşın kendi y'sini güncelle
-                    tile.transform.position += Vector3.down * counter;   // 4) ekranda aşağı indir
                    
                 }
             }
@@ -199,8 +199,19 @@ public class Board : MonoBehaviour
     private void RefillBoard()
     {
 
-        for (int x = 0; x < width; x++)// her sütun. x sutunlari geziyor o yuzden wugth e kadar gitmeli
+        for (int x = 0; x < width; x++)// her sütun. x sutunlari geziyor o yuzden width e kadar gitmeli
         {
+            // 1) Bu sütunda kaç boşluk var? Önce tamamını say, sayı sabit kalsın, sonra 2. dongude doldur.
+            int emptyCount = 0;
+            for (int y = 0; y < height; y++)
+            {
+                if (grid[x, y] == null)
+                {
+                    emptyCount++;
+                }
+            }
+
+            // 2) Boşlukları doldur, her yeni taşı yukarıdan başlat
             for (int y = 0; y < height; y++)// her satır.
             {
 
@@ -208,6 +219,7 @@ public class Board : MonoBehaviour
                 {
                     int type = Random.Range(0, tileColors.Length);
                     CreateTile(x, y, type);
+                    grid[x, y].transform.position = GetWorldPosition(x, y+emptyCount);
                 }
                 
             }
@@ -269,7 +281,7 @@ public class Board : MonoBehaviour
         else
         {
 
-            int combo = 1;//Puan = patlayan taş sayısı × taş başına puan × kombo.
+            int combo = 1;//Puan = patlayan taş sayısı x taş başına puan x kombo.
             while (matches.Count > 0) //matches'te hala taş var mı?
             {
                 gameManager.AddScore(matches.Count * pointsPerTile * combo);
@@ -278,6 +290,7 @@ public class Board : MonoBehaviour
                 ClearMatches(matches);
                 CollapseColumns();
                 RefillBoard();
+                yield return StartCoroutine(AnimateFalling());
                 matches = FindMatches();//matches'i yeniden hesapla
             }
             gameManager.UseMove();//HAMLE VE OYUN SONU (zincirleme bittikten sonra)
@@ -289,4 +302,26 @@ public class Board : MonoBehaviour
 
         isBusy = false;
     }
+  
+
+    private IEnumerator AnimateFalling()
+    {
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Tile tile = grid[x,y];//CollapseColumns tabloyu zaten güncellediği için bu, taşın olması gereken yer.
+
+                Vector3 target = GetWorldPosition(x, y);//(x, y) kutusu ekranda nerede?konum hesaplıyor
+
+                if (tile.transform.position != target)//Taş ekranda şu an nerede duruyor? Taş ekranda nerede olmalı?
+                {
+                    StartCoroutine(MoveTile(tile, target, fallDuration));
+                }
+            }
+        }
+
+        yield return new WaitForSeconds(fallDuration);
+    }
+
 }
