@@ -28,6 +28,7 @@ public class Board : MonoBehaviour
 
     public GameManager gameManager;
     public GameObject[] popEffects;
+    public SoundManager soundManager;
     void Start()
     {
         grid = new Tile[width, height];// width x height boyutunda boş tablo
@@ -271,7 +272,7 @@ public class Board : MonoBehaviour
 
         // 1) Mantıkta yer değiştir (tablo + kimlik)
         SwapTiles(a, b);
-
+        soundManager.PlaySwap();
         // 2) Ekranda kaydır: her taş, YENİ x, y'sinin dünyadaki yerine gitsin
         StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration)); //MoveTilei başlat, beklemeden alt satıra geç
         yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));//MoveTilei baslat bitene kadar bekle, sonra alt satıra geç
@@ -283,6 +284,7 @@ public class Board : MonoBehaviour
         {
             // Geçersiz: mantıkta geri al, ekranda geri kaydır
             SwapTiles(a, b);
+            soundManager.PlayInvalid();
             StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration));
             yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));
         }
@@ -353,10 +355,12 @@ public class Board : MonoBehaviour
 
     private IEnumerator AnimateClear(HashSet<Tile> matches)
     {
+        soundManager.PlayPop();
         foreach (Tile tile in matches)
         {
             Instantiate(popEffects[tile.type], tile.transform.position, Quaternion.identity);// bu şekerin rengindeki patlamayı, şekerin olduğu yerde oluştur.
             StartCoroutine(ScaleTile(tile, Vector3.zero, clearDuration));    // küçülme
+
         }
 
         yield return new WaitForSeconds(clearDuration);

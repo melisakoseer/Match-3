@@ -11,6 +11,7 @@ public class GameManager : MonoBehaviour
     public TextMeshProUGUI scoreText;
     public TextMeshProUGUI movesText;
     public GameObject gameOverPanel;
+    public SoundManager soundManager;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     void Start()
@@ -44,7 +45,7 @@ public class GameManager : MonoBehaviour
     {
         isGameActive = false;
         gameOverPanel.SetActive(true);
-        Debug.Log("Hamleniz bitti");
+        soundManager.PlayGameOver();
     }
     private void UpdateUI()
     {
