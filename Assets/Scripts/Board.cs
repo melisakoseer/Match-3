@@ -27,6 +27,7 @@ public class Board : MonoBehaviour
     public Transform cellParent;
 
     public GameManager gameManager;
+    public GameObject[] popEffects;
     void Start()
     {
         grid = new Tile[width, height];// width x height boyutunda boş tablo
@@ -293,7 +294,6 @@ public class Board : MonoBehaviour
             {
                 gameManager.AddScore(matches.Count * pointsPerTile * combo);
                 combo++;
-                Debug.Log("Eşleşen taş sayısı: " + matches.Count);
                 yield return StartCoroutine(AnimateClear(matches));
                 ClearMatches(matches);
                 CollapseColumns();
@@ -355,7 +355,8 @@ public class Board : MonoBehaviour
     {
         foreach (Tile tile in matches)
         {
-            StartCoroutine(ScaleTile(tile,Vector3.zero, clearDuration));
+            Instantiate(popEffects[tile.type], tile.transform.position, Quaternion.identity);// bu şekerin rengindeki patlamayı, şekerin olduğu yerde oluştur.
+            StartCoroutine(ScaleTile(tile, Vector3.zero, clearDuration));    // küçülme
         }
 
         yield return new WaitForSeconds(clearDuration);

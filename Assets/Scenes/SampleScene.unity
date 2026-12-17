@@ -933,6 +933,12 @@ MonoBehaviour:
   cellLight: {fileID: -3697535699770191087, guid: 4b9abb9b113eba5448929eebc47e6b9c, type: 3}
   cellParent: {fileID: 373102553}
   gameManager: {fileID: 27090793}
+  popEffects:
+  - {fileID: 5675935676448483786, guid: 01dac011d57144a4ead94a79d1aa46ea, type: 3}
+  - {fileID: 7430902267930475565, guid: b76f934087389ac4e8f90725e3293681, type: 3}
+  - {fileID: 4384183932851093140, guid: f5a43465780ed56498e162beb08f9de3, type: 3}
+  - {fileID: 8731145343335270549, guid: 5e067cc87287e61449d211987ba68df3, type: 3}
+  - {fileID: 22799131362921714, guid: 4920289dfc7e5ce479db0763f3898f33, type: 3}
 --- !u!1 &1240171191
 GameObject:
   m_ObjectHideFlags: 0
