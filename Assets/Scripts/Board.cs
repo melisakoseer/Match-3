@@ -9,7 +9,7 @@ public class Board : MonoBehaviour
     public int width = 8;
     public int height = 8;
     public Tile tilePrefab; // GameObject değil, doğrudan Tile
-    public Color[] tileColors; // Inspector'dan 5 renk
+    public Sprite[] tileSprites;
 
     private Tile[,] grid; // iki boyutlu dizi: bütün taşlar
     private Tile selectedTile; // şu an seçili olan taş (yoksa null)
@@ -37,7 +37,7 @@ public class Board : MonoBehaviour
                 int type;
                 do
                 {
-                    type = Random.Range(0, tileColors.Length);
+                    type = Random.Range(0, tileSprites.Length);
                 }
                 while (CreatesMatch(x, y, type));// rastgele bir tür(1,2,3,4) eşleşme oluşturmayan bir tür bulunana kadar tekrar dene
 
@@ -220,7 +220,7 @@ public class Board : MonoBehaviour
 
                 if (grid[x, y] == null)
                 {
-                    int type = Random.Range(0, tileColors.Length);
+                    int type = Random.Range(0, tileSprites.Length);
                     CreateTile(x, y, type);
                     grid[x, y].transform.position = GetWorldPosition(x, y+emptyCount);
                 }
@@ -234,7 +234,7 @@ public class Board : MonoBehaviour
         Tile tile = Instantiate(tilePrefab, position, Quaternion.identity, transform);//Quaternion.identity hic donus yok taslar duz duracak. transform tasin ebeveyni olacak obje yani board
                                                                                       //awake tam bu  instantiate adinda calisir.
                                                                                       //prefebi kopyala ve ekranda bu konuma koy
-        tile.Setup(x, y, type, tileColors[type], this);// taşı hazırla x,y,tur,tur rengi
+        tile.Setup(x, y, type, tileSprites[type], this);// taşı hazırla x,y,tur,tur rengi
         grid[x, y] = tile;// tabloya kaydet
     }
     private Vector3 GetWorldPosition(int x, int y)

@@ -17,12 +17,12 @@ public class Tile : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>(); //Bu script'in baðlý olduðu objede bir SpriteRenderer component'i bul ve bana ver.
     }
 
-    public void Setup(int x, int y, int type, Color color, Board board)
+    public void Setup(int x, int y, int type, Sprite sprite, Board board)
     {
         this.x = x; // gelen x'i taþýn kendi x'ine kaydet
         this.y = y; // gelen y'yi taþýn kendi y'sine kaydet
         this.type = type; // gelen type'ý taþýn kendi type'ýna kaydet
-        spriteRenderer.color = color; // taþýn rengini gelen renk yap
+        spriteRenderer.sprite = sprite; // taþýn rengini gelen renk yap
         this.board = board;
     }
 

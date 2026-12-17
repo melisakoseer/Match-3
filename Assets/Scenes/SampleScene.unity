@@ -893,7 +893,16 @@ MonoBehaviour:
   - {r: 1, g: 0.9132484, b: 0, a: 1}
   - {r: 0.20015311, g: 1, b: 0, a: 1}
   - {r: 0.5900631, g: 0, b: 1, a: 1}
+  tileSprites:
+  - {fileID: 1995947774458125378, guid: 1a926062e6dc54447a1fee4adeaee016, type: 3}
+  - {fileID: 3091206730819455219, guid: 35d5829b555621e4bb07785e3c27a953, type: 3}
+  - {fileID: -6209053189199911426, guid: 957ac82d87f77dd4082a96f714379188, type: 3}
+  - {fileID: 6965164493836444109, guid: 52a93fda700ea23439f2882162d30402, type: 3}
+  - {fileID: -7309428416445471244, guid: a1e6608e4b4626747830436a192b1695, type: 3}
   pointsPerTile: 10
+  swapDuration: 0.2
+  fallDuration: 0.25
+  clearDuration: 0.15
   gameManager: {fileID: 27090793}
 --- !u!1 &1240171191
 GameObject:
