@@ -1,6 +1,8 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
+using static UnityEngine.GraphicsBuffer;
 
 public class Board : MonoBehaviour
 {
@@ -17,6 +19,7 @@ public class Board : MonoBehaviour
     public float swapDuration = 0.2f;
     private bool isBusy;
     public float fallDuration = 0.25f;
+    public float clearDuration = 0.15f;
 
 
     public GameManager gameManager;
@@ -287,6 +290,7 @@ public class Board : MonoBehaviour
                 gameManager.AddScore(matches.Count * pointsPerTile * combo);
                 combo++;
                 Debug.Log("Eşleşen taş sayısı: " + matches.Count);
+                yield return StartCoroutine(AnimateClear(matches));
                 ClearMatches(matches);
                 CollapseColumns();
                 RefillBoard();
@@ -322,6 +326,35 @@ public class Board : MonoBehaviour
         }
 
         yield return new WaitForSeconds(fallDuration);
+    }
+
+    private IEnumerator ScaleTile(Tile tile, Vector3 targetScale, float duration)
+    {
+        Vector3 startScale = tile.transform.localScale;// taşın şu anki boyutu
+        float elapsed = 0f;//gecen sure
+
+        while (elapsed < duration)//gecensure < toplamsure
+        {
+            float t = elapsed / duration;
+            tile.transform.localScale = Vector3.Lerp(startScale, targetScale, t);//baslangic,hedef,başlangıçtan hedefe doğru yolun ne kadarı?(yolun yuzde kacindayim)
+            
+            elapsed += Time.deltaTime; // her karede x saniye ekle
+            yield return null;           // bu kareyi burada bitir, ekran çizilsin, bir sonraki karede kaldığın yerden devam et
+        }
+
+        tile.transform.localScale = targetScale;   // döngü nerede bıraktıysa bıraksın, taşı tam hedefe koy
+    }
+
+   
+
+    private IEnumerator AnimateClear(HashSet<Tile> matches)
+    {
+        foreach (Tile tile in matches)
+        {
+            StartCoroutine(ScaleTile(tile,Vector3.zero, clearDuration));
+        }
+
+        yield return new WaitForSeconds(clearDuration);
     }
 
 }
