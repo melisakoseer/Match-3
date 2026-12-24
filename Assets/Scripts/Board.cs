@@ -1,18 +1,19 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using Unity.Burst.Intrinsics;
 using UnityEngine;
 
+// Owns the grid and the game flow: input, swapping, matching, falling, refilling and shuffling.
+// Game logic updates the grid instantly; coroutines then animate the tiles to their new positions.
 public class Board : MonoBehaviour
 {
     public int width = 8;
     public int height = 8;
-    public Tile tilePrefab; // GameObject değil, doğrudan Tile
+    public Tile tilePrefab;
     public Sprite[] tileSprites;
 
-    private Tile[,] grid; // iki boyutlu dizi: bütün taşlar
-    private Tile selectedTile; // şu an seçili olan taş (yoksa null)
-    float offsetX; 
+    private Tile[,] grid;
+    private Tile selectedTile;
+    float offsetX;
     float offsetY;
     public int pointsPerTile = 10;
     public float swapDuration = 0.2f;
@@ -30,32 +31,28 @@ public class Board : MonoBehaviour
     public SoundManager soundManager;
     void Start()
     {
-        grid = new Tile[width, height];// width x height boyutunda boş tablo
-        offsetX = (width - 1) / 2f; //izgarayi ortalamak icin formul= son değerin yarısı, yani "width'ten 1 çıkar, sonra 2'ye böl." Ortalama icin konumlarin ortasini bulmamiz gerek. 
-        offsetY = (height - 1) / 2f;//Ama koda konumları tek tek yazamayacağımız için bu ortayı genişlikten hesaplıyoruz . sayilarin konumlari onemlie 0,1,2...
-                                    // Her taşın konumundan bu orta noktayı çıkarırsan, ızgaranın ortası (0, 0)'a, yani Board'un ortasina gelir.
+        grid = new Tile[width, height];
+        // Offset so the middle of the grid sits at the Board's origin
+        offsetX = (width - 1) / 2f;
+        offsetY = (height - 1) / 2f;
 
         FillBoardWithMoves();
         CreateCells();
     }
 
+    // Would placing this type at (x, y) complete a row of three to the left or below?
+    // Used while filling the board, when only those neighbours exist.
     private bool CreatesMatch(int x, int y, int type)
     {
         if (x >= 2 && grid[x - 2, y].type == type && grid[x - 1, y].type == type)
         {
             return true;
-            // 1) yatay kontrol: solda en az iki taş var mı?
-            //    varsa, ikisinin de türü 'type' ile aynı mı?  true
         }
         if (y >= 2 && grid[x, y - 2].type == type && grid[x, y - 1].type == type)
         {
             return true;
-            // 2) dikey kontrol: altta en az iki taş var mı?
-            //    varsa, ikisinin de türü 'type' ile aynı mı?  true
         }
         return false;
-        
-
     }
     public void SelectTile(Tile tile)
     {
@@ -73,13 +70,11 @@ public class Board : MonoBehaviour
             tile.SetSelected(false);
             selectedTile = null;
         }
-        else if(IsAdjacent(selectedTile,tile))//taslar komsu mu komsuysa yerlerini degistir ve tasi kucult
+        else if(IsAdjacent(selectedTile,tile))
         {
-
             selectedTile.SetSelected(false);
             StartCoroutine(SwapRoutine(selectedTile, tile));
             selectedTile = null;
-
         }
         else
         {
@@ -89,37 +84,33 @@ public class Board : MonoBehaviour
         }
     }
 
+    // Neighbours differ by exactly one step on one axis
     private bool IsAdjacent(Tile a, Tile b)
     {
-        int dx = Mathf.Abs(a.x - b.x);     // iki taşın x farkının mutlak değeri
-        int dy = Mathf.Abs(a.y - b.y);     // iki taşın y farkının mutlak değeri
-        return dy+dx==1;       // komşuysa true, değilse false,x farkı ile y farkının toplamı 1 olacak
+        int dx = Mathf.Abs(a.x - b.x);
+        int dy = Mathf.Abs(a.y - b.y);
+        return dy+dx==1;
     }
 
-
+    // Swaps two tiles in the grid and in their own x, y. Logic only, no animation.
     private void SwapTiles(Tile a, Tile b)
     {
-        // Tabloda a'nın yerine b, b'nin yerine a
-        grid[a.x, a.y] = b; // a nin masasinin yanina b yi yaz
+        grid[a.x, a.y] = b;
         grid[b.x, b.y] = a;
 
-
-        // Kimlikte x ve y'yi takas et
-        int tempX = a.x; 
-        a.x = b.x; 
+        int tempX = a.x;
+        a.x = b.x;
         b.x = tempX;
 
         int tempY = a.y;
         a.y = b.y;
         b.y = tempY;
-
     }
 
     private HashSet<Tile> FindMatches()
     {
         HashSet<Tile> matches = new HashSet<Tile>();
 
-        // Yatay: her satırda soldan sağa
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width - 2; x++)
@@ -128,7 +119,7 @@ public class Board : MonoBehaviour
                 Tile t2 = grid[x + 1, y];
                 Tile t3 = grid[x + 2, y];
 
-                if (t1.type == t2.type && t1.type == t3.type)      // üçü aynı tür mü?
+                if (t1.type == t2.type && t1.type == t3.type)
                 {
                     matches.Add(t1);
                     matches.Add(t2);
@@ -137,7 +128,6 @@ public class Board : MonoBehaviour
             }
         }
 
-        // Dikey: her sütunda aşağıdan yukarı
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height - 2; y++)
@@ -146,7 +136,7 @@ public class Board : MonoBehaviour
                 Tile t2 = grid[x, y + 1];
                 Tile t3 = grid[x, y + 2];
 
-                if (t1.type == t2.type && t1.type == t3.type)      // üçü aynı tür mü?
+                if (t1.type == t2.type && t1.type == t3.type)
                 {
                     matches.Add(t1);
                     matches.Add(t2);
@@ -161,42 +151,39 @@ public class Board : MonoBehaviour
     {
         foreach (Tile tile in matches)
         {
-            grid[tile.x,tile.y]= null;// tablodan sil
-            Destroy(tile.gameObject);// ekrandan yok et
+            grid[tile.x,tile.y]= null;
+            Destroy(tile.gameObject);
         }
     }
 
-    private void CollapseColumns() //Her taş, altındaki boşluk sayısı kadar düşer.
+    // Each tile drops by the number of empty cells below it (logic only)
+    private void CollapseColumns()
     {
-        for(int x = 0; x < width; x++) //aşağıdan yukarı çık, boşlukları say
+        for(int x = 0; x < width; x++)
         {
-            int counter = 0; 
+            int counter = 0;
             for (int y = 0; y < height; y++)
             {
-
                 if (grid[x, y] == null)
                 {
                     counter++;
-                   
                 } else if(counter > 0)
                 {
                     Tile tile = grid[x, y];
                     int newY = y - counter;
 
-                    grid[x, newY] = tile;// 1) yeni yerine taşı yaz
-                    grid[x, y] = null;// 2) eski yerini boşalt
-                    tile.y = newY;// 3) taşın kendi y'sini güncelle
-                   
+                    grid[x, newY] = tile;
+                    grid[x, y] = null;
+                    tile.y = newY;
                 }
             }
         }
     }
+    // Fills empty cells with new tiles, placed above the board so they can fall in
     private void RefillBoard()
     {
-
-        for (int x = 0; x < width; x++)// her sütun. x sutunlari geziyor o yuzden width e kadar gitmeli
+        for (int x = 0; x < width; x++)
         {
-            // 1) Bu sütunda kaç boşluk var? Önce tamamını say, sayı sabit kalsın, sonra 2. dongude doldur.
             int emptyCount = 0;
             for (int y = 0; y < height; y++)
             {
@@ -206,72 +193,64 @@ public class Board : MonoBehaviour
                 }
             }
 
-            // 2) Boşlukları doldur, her yeni taşı yukarıdan başlat
-            for (int y = 0; y < height; y++)// her satır.
+            for (int y = 0; y < height; y++)
             {
-
                 if (grid[x, y] == null)
                 {
                     int type = Random.Range(0, tileSprites.Length);
                     CreateTile(x, y, type);
                     grid[x, y].transform.position = GetWorldPosition(x, y+emptyCount);
                 }
-                
             }
         }
     }
     private void CreateTile(int x, int y, int type)
     {
-        Vector3 position = GetWorldPosition(x,y);// taşın konumu,ızgaradaki (x, y) kutusu dünyada nerede?
-        Tile tile = Instantiate(tilePrefab, position, Quaternion.identity, transform);//Quaternion.identity hic donus yok taslar duz duracak. transform tasin ebeveyni olacak obje yani board
-                                                                                      //awake tam bu  instantiate adinda calisir.
-                                                                                      //prefebi kopyala ve ekranda bu konuma koy
-        tile.Setup(x, y, type, tileSprites[type], this);// taşı hazırla x,y,tur,tur rengi
-        grid[x, y] = tile;// tabloya kaydet
+        Vector3 position = GetWorldPosition(x,y);
+        Tile tile = Instantiate(tilePrefab, position, Quaternion.identity, transform);
+        tile.Setup(x, y, type, tileSprites[type], this);
+        grid[x, y] = tile;
     }
     private Vector3 GetWorldPosition(int x, int y)
     {
-        return new Vector3(x - offsetX, y - offsetY, 0);// taşın konumu,ızgaradaki (x, y) kutusu dünyada nerede?
-                                                        // animasyonda da aynı soruyu soracağız,taşın yeni x, y'si dünyada nereye denk geliyor?
+        return new Vector3(x - offsetX, y - offsetY, 0);
     }
 
     private IEnumerator MoveTile(Tile tile, Vector3 target, float duration)
     {
-        Vector3 start = tile.transform.position;// taşın şu anki konumu
-        float elapsed = 0f;//gecen sure
+        Vector3 start = tile.transform.position;
+        float elapsed = 0f;
 
-        while (elapsed < duration)//gecensure < toplamsure
+        while (elapsed < duration)
         {
-            if (tile == null) yield break;
+            if (tile == null) yield break;   // tile may be destroyed mid-animation
             float t = elapsed / duration;
-            tile.transform.position = Vector3.Lerp(start, target, t);//baslangic,hedef,başlangıçtan hedefe doğru yolun ne kadarı?(yolun yuzde kacindayim)
-            elapsed += Time.deltaTime; // her karede x saniye ekle
-            yield return null;           // bu kareyi burada bitir, ekran çizilsin, bir sonraki karede kaldığın yerden devam et
+            tile.transform.position = Vector3.Lerp(start, target, t);
+            elapsed += Time.deltaTime;
+            yield return null;
         }
         if (tile != null)
         {
-            tile.transform.position = target;   // döngü nerede bıraktıysa bıraksın, taşı tam hedefe koy
+            tile.transform.position = target;
         }
     }
 
-  
+    // Full flow of one move: swap, check, clear and cascade, then check for game over and possible moves.
+    // isBusy blocks input until the whole sequence has finished.
     private IEnumerator SwapRoutine(Tile a, Tile b)
     {
         isBusy = true;
 
-        // 1) Mantıkta yer değiştir (tablo + kimlik)
         SwapTiles(a, b);
         soundManager.PlaySwap();
-        // 2) Ekranda kaydır: her taş, YENİ x, y'sinin dünyadaki yerine gitsin
-        StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration)); //MoveTilei başlat, beklemeden alt satıra geç
-        yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));//MoveTilei baslat bitene kadar bekle, sonra alt satıra geç
+        StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration));
+        yield return StartCoroutine(MoveTile(b, GetWorldPosition(b.x, b.y), swapDuration));
 
-        // 3) Eşleşmeye bak
         HashSet<Tile> matches = FindMatches();
 
         if (matches.Count == 0)
         {
-            // Geçersiz: mantıkta geri al, ekranda geri kaydır
+            // Invalid move: swap back
             SwapTiles(a, b);
             soundManager.PlayInvalid();
             StartCoroutine(MoveTile(a, GetWorldPosition(a.x, a.y), swapDuration));
@@ -279,9 +258,9 @@ public class Board : MonoBehaviour
         }
         else
         {
-
-            int combo = 1;//Puan = patlayan taş sayısı x taş başına puan x kombo.
-            while (matches.Count > 0) //matches'te hala taş var mı?
+            int combo = 1;
+            // Cascade: keep clearing while new matches appear
+            while (matches.Count > 0)
             {
                 gameManager.AddScore(matches.Count * pointsPerTile * combo);
                 yield return StartCoroutine(AnimateClear(matches, combo));
@@ -290,10 +269,10 @@ public class Board : MonoBehaviour
                 CollapseColumns();
                 RefillBoard();
                 yield return StartCoroutine(AnimateFalling());
-                matches = FindMatches();//matches'i yeniden hesapla
+                matches = FindMatches();
             }
 
-            gameManager.UseMove();//HAMLE VE OYUN SONU (zincirleme bittikten sonra)
+            gameManager.UseMove();
 
             if (!gameManager.HasMovesLeft())
             {
@@ -308,19 +287,19 @@ public class Board : MonoBehaviour
 
         isBusy = false;
     }
-  
 
+    // Moves every tile that is not at its grid position to where it belongs
     private IEnumerator AnimateFalling()
     {
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                Tile tile = grid[x,y];//CollapseColumns tabloyu zaten güncellediği için bu, taşın olması gereken yer.
+                Tile tile = grid[x,y];
 
-                Vector3 target = GetWorldPosition(x, y);//(x, y) kutusu ekranda nerede?konum hesaplıyor
+                Vector3 target = GetWorldPosition(x, y);
 
-                if (tile.transform.position != target)//Taş ekranda şu an nerede duruyor? Taş ekranda nerede olmalı?
+                if (tile.transform.position != target)
                 {
                     StartCoroutine(MoveTile(tile, target, fallDuration));
                 }
@@ -332,35 +311,31 @@ public class Board : MonoBehaviour
 
     private IEnumerator ScaleTile(Tile tile, Vector3 targetScale, float duration)
     {
-        Vector3 startScale = tile.transform.localScale;// taşın şu anki boyutu
-        float elapsed = 0f;//gecen sure
+        Vector3 startScale = tile.transform.localScale;
+        float elapsed = 0f;
 
-        while (elapsed < duration)//gecensure < toplamsure
+        while (elapsed < duration)
         {
-            if (tile == null) yield break;     // şeker silindiyse burada dur
+            if (tile == null) yield break;
             float t = elapsed / duration;
-            tile.transform.localScale = Vector3.Lerp(startScale, targetScale, t);//baslangic,hedef,başlangıçtan hedefe doğru yolun ne kadarı?(yolun yuzde kacindayim)
-            
-            elapsed += Time.deltaTime; // her karede x saniye ekle
-            yield return null;           // bu kareyi burada bitir, ekran çizilsin, bir sonraki karede kaldığın yerden devam et
+            tile.transform.localScale = Vector3.Lerp(startScale, targetScale, t);
+
+            elapsed += Time.deltaTime;
+            yield return null;
         }
         if (tile != null)
         {
-            tile.transform.localScale = targetScale;   // döngü nerede bıraktıysa bıraksın, taşı tam hedefe koy
+            tile.transform.localScale = targetScale;
         }
-            
     }
-
-
 
     private IEnumerator AnimateClear(HashSet<Tile> matches, int combo)
     {
         soundManager.PlayPop(combo);
         foreach (Tile tile in matches)
         {
-            Instantiate(popEffects[tile.type], tile.transform.position, Quaternion.identity);// bu şekerin rengindeki patlamayı, şekerin olduğu yerde oluştur.
-            StartCoroutine(ScaleTile(tile, Vector3.zero, clearDuration));    // küçülme
-
+            Instantiate(popEffects[tile.type], tile.transform.position, Quaternion.identity);
+            StartCoroutine(ScaleTile(tile, Vector3.zero, clearDuration));
         }
 
         yield return new WaitForSeconds(clearDuration);
@@ -373,72 +348,51 @@ public class Board : MonoBehaviour
             {
                 SpriteRenderer cell = Instantiate(cellPrefab, GetWorldPosition(x,y), Quaternion.identity, cellParent);
 
-                if ((x + y) % 2 == 0)//koyu
-                {
-                    cell.sprite = cellDark;
-                }
-                else
-                {
-                    cell.sprite = cellLight;
-                }
+                cell.sprite = (x + y) % 2 == 0 ? cellDark : cellLight;   // checkerboard
             }
         }
     }
+    // Tries every swap with the right and upper neighbour and undoes it
     private bool HasPossibleMoves()
     {
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                // sağdaki komşuyla dene (sağında taş varsa)
-                if (x < width - 1)
+                if (x < width - 1 && SwapMakesMatch(grid[x, y], grid[x + 1, y]))
                 {
-                    Tile a = grid[x, y];
-                    Tile b = grid[x+1, y];
-
-                    SwapTiles(a, b);
-                    bool hasMatch = FindMatches().Count > 0;
-                    SwapTiles(a, b); // geri al
-
-                    if (hasMatch)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
-
-                // üstteki komşuyla dene (üstünde taş varsa)
-                if (y < height - 1)
+                if (y < height - 1 && SwapMakesMatch(grid[x, y], grid[x, y + 1]))
                 {
-                    Tile a = grid[x, y];
-                    Tile b = grid[x ,y+1];
-
-                    SwapTiles(a, b);
-                    bool hasMatch = FindMatches().Count > 0;
-                    SwapTiles(a, b); // geri al
-
-                    if (hasMatch)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
         }
-
         return false;
     }
+
+    private bool SwapMakesMatch(Tile a, Tile b)
+    {
+        SwapTiles(a, b);
+        bool hasMatch = FindMatches().Count > 0;
+        SwapTiles(a, b);
+        return hasMatch;
+    }
+
+    // Fills the board with random tiles that do not form a match on the start
     private void FillBoard()
     {
-
-        for (int x = 0; x < width; x++)// her sütun. x satirlari geziyor o yuzden wugth e kadar gitmeli
+        for (int x = 0; x < width; x++)
         {
-            for (int y = 0; y < height; y++)// her satır.
+            for (int y = 0; y < height; y++)
             {
                 int type;
                 do
                 {
                     type = Random.Range(0, tileSprites.Length);
                 }
-                while (CreatesMatch(x, y, type));// rastgele bir tür(1,2,3,4) eşleşme oluşturmayan bir tür bulunana kadar tekrar dene
+                while (CreatesMatch(x, y, type));
 
                 CreateTile(x, y, type);
             }
@@ -453,12 +407,13 @@ public class Board : MonoBehaviour
                 if (grid[x,y] != null)
                 {
                     Tile tile = grid[x, y];
-                    grid[x, y] = null;// tablodan sil
-                    Destroy(tile.gameObject);// ekrandan yok et  
+                    grid[x, y] = null;
+                    Destroy(tile.gameObject);
                 }
             }
         }
     }
+    // Refills until the new board has at least one possible move
     private void FillBoardWithMoves()
     {
         FillBoard();
@@ -468,12 +423,12 @@ public class Board : MonoBehaviour
             FillBoard();
         }
     }
+    // No moves left: show the message, shrink the old tiles, build a new board and drop it in from above
     private IEnumerator ShuffleRoutine()
     {
         gameManager.ShowNoMoves(true);
         yield return new WaitForSeconds(1f);
 
-        // 1) Hepsi küçülsün
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
@@ -485,11 +440,9 @@ public class Board : MonoBehaviour
 
         gameManager.ShowNoMoves(false);
 
-        // 2) ve 3)
         ClearBoard();
         FillBoardWithMoves();
 
-        // 4) Yeni şekerleri tahtanın üstüne taşı, sonra düşür
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)

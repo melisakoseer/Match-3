@@ -1,11 +1,12 @@
-using TMPro;
+ï»¿using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Keeps score, remaining moves and game state, and updates the UI.
 public class GameManager : MonoBehaviour
 {
     public int startMoves = 20;
-    private int movesLeft;//kalan hamle
+    private int movesLeft;
     private int score;
     public bool isGameActive;
     public TextMeshProUGUI scoreText;
@@ -13,7 +14,6 @@ public class GameManager : MonoBehaviour
     public GameObject gameOverPanel;
     public SoundManager soundManager;
     public GameObject noMovesText;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     void Start()
     {
@@ -23,18 +23,16 @@ public class GameManager : MonoBehaviour
         UpdateUI();
     }
 
-    public void AddScore(int points)// skoru artýr
+    public void AddScore(int points)
     {
         score += points;
-        UpdateUI();//skor degisti ekrani guncelle
-        Debug.Log("Score: " + score);
+        UpdateUI();
     }
 
-    public void UseMove()// bir hamle düþür
+    public void UseMove()
     {
         movesLeft--;
-        UpdateUI();//hamle degisti ekrani guncelle
-        Debug.Log("Kalan Hamle: " + movesLeft);
+        UpdateUI();
     }
 
     public bool HasMovesLeft()
@@ -48,16 +46,18 @@ public class GameManager : MonoBehaviour
         gameOverPanel.SetActive(true);
         soundManager.PlayGameOver();
     }
+
     private void UpdateUI()
     {
-        scoreText.text = "Score: "+ score;
-        movesText.text ="Moves: "+movesLeft;
+        scoreText.text = "Score: " + score;
+        movesText.text = "Moves: " + movesLeft;
     }
+
     public void RestartGame()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
-   
+
     public void ShowNoMoves(bool show)
     {
         noMovesText.SetActive(show);
